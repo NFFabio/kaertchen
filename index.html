@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f7f6f3" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#18171c" media="(prefers-color-scheme: dark)">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Fremdwörter mit Karteikarten lernen: Begriff lesen, im Kopf antworten, aufdecken, selbst bewerten.">
+  <title>Kärtchen – Fremdwörter lernen</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='10' y='10' width='40' height='48' rx='10' fill='%236a55c4' transform='rotate(-12 30 32)'/%3E%3Crect x='20' y='6' width='38' height='48' rx='10' fill='%23ded8fa'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+  <script src="core.js" defer></script>
+  <script src="data.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a href="./" class="brand" aria-label="Kärtchen – neu laden"><span class="brand-icon" aria-hidden="true"></span><span class="brand-text">Kärtchen</span></a>
+    <nav class="header-actions" aria-label="Menü">
+      <button id="score-button" class="button header-button" aria-label="Punkte ansehen"><span class="icon" aria-hidden="true">★</span><strong id="xp-total">0</strong><span class="label">Punkte</span></button>
+      <button id="manage" class="button header-button" aria-label="Alle Begriffe"><span class="icon" aria-hidden="true">☰</span><span class="label">Begriffe</span></button>
+      <button id="profile-button" class="button header-button" aria-label="Name und Sicherung"><span class="icon" aria-hidden="true">●</span><span class="label" id="profile-label">Name</span></button>
+    </nav>
+  </header>
+  <main class="workspace">
+    <section class="learning" aria-label="Lernkarten">
+      <div class="deck-bar">
+        <label class="deck-select"><span class="sr-only">Lernabschnitt</span><select id="group"><option value="all">Alle Begriffe</option><option>F. 1</option><option>F. 2</option><option>F. 3</option><option>F. 4</option><option>F. 5</option></select></label>
+        <span id="round-label">Karte 1 von 20</span>
+      </div>
+      <div class="progress-track" role="progressbar" aria-label="Fortschritt dieser Runde" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="round-progress"><span id="round-fill"></span></div>
+      <div class="card-stage">
+        <article id="card" class="flashcard" aria-live="polite">
+          <div class="card-top"><span id="face-label">Begriff</span><span id="side-label" class="tag"></span></div>
+          <div class="card-content" id="card-content" tabindex="0" role="region" aria-label="Karteninhalt">
+            <h1 id="term"></h1>
+            <p id="card-hint">Überleg kurz, was er bedeutet – dann aufdecken.</p>
+            <p id="answer" hidden></p>
+            <div id="example" class="example" hidden><span class="example-label">Im Satz</span><p id="example-text"></p></div>
+          </div>
+        </article>
+        <section id="complete" class="flashcard complete" hidden aria-live="polite">
+          <span class="celebration" aria-hidden="true">✓</span>
+          <h2>Runde geschafft</h2>
+          <p id="result-text"></p>
+          <div class="end-actions"><button class="button primary" id="again">Nächste Runde</button><button class="button secondary" id="retry">Nicht gewusste üben</button></div>
+        </section>
+      </div>
+      <div class="actions" id="actions">
+        <button id="reveal" class="button primary big">Aufdecken</button>
+        <div id="rating" class="rating" hidden>
+          <button id="miss" class="button miss big"><span aria-hidden="true">✕</span> Nicht gewusst</button>
+          <button id="success" class="button success big"><span aria-hidden="true">✓</span> Gewusst</button>
+        </div>
+      </div>
+      <p class="keyboard-hint" id="keyboard-hint"><kbd>Leertaste</kbd> aufdecken · <kbd>←</kbd> nicht gewusst · <kbd>→</kbd> gewusst</p>
+    </section>
+    <aside class="sidebar" aria-label="Dein Fortschritt">
+      <h2 class="sidebar-title">Dein Fortschritt</h2>
+      <div class="mastered"><strong id="mastered">0</strong> <span id="total">/ 718</span></div>
+      <p class="stat-caption">Begriffe zuletzt gewusst</p>
+      <div class="mastery-track"><span id="mastery-fill"></span></div>
+      <dl class="stats">
+        <div><dt>Noch offen</dt><dd id="open-count">718</dd></div>
+        <div><dt>Jetzt fällig</dt><dd id="due-count">0</dd></div>
+        <div><dt>Trefferquote</dt><dd id="rate">–</dd></div>
+        <div><dt>Bewertungen</dt><dd id="attempts">0</dd></div>
+      </dl>
+      <p class="save-note" id="save-note">Dein Stand wird automatisch in diesem Browser gespeichert.</p>
+    </aside>
+  </main>
+
+  <dialog id="library" aria-labelledby="library-title">
+    <form method="dialog" class="dialog-header"><h2 id="library-title">Alle Begriffe</h2><button class="icon-button" aria-label="Schließen">✕</button></form>
+    <label for="search" class="sr-only">Begriffe durchsuchen</label>
+    <input id="search" type="search" placeholder="Begriff suchen …" autocomplete="off">
+    <p id="library-summary" class="muted"></p>
+    <div id="word-list"></div>
+  </dialog>
+
+  <dialog id="score-dialog" aria-labelledby="score-title">
+    <form method="dialog" class="dialog-header"><h2 id="score-title">Deine Punkte</h2><button class="icon-button" aria-label="Schließen">✕</button></form>
+    <div class="score-metrics">
+      <div><strong id="score-week">0</strong><span>letzte 7 Tage</span></div>
+      <div><strong id="score-total">0</strong><span>insgesamt</span></div>
+      <div><strong id="score-stable">0 / 718</strong><span>gefestigt</span></div>
+    </div>
+    <details class="explain">
+      <summary>Wie gibt es Punkte?</summary>
+      <p><b>+10</b> beim ersten Mal gewusst, <b>+5</b> für jede fällige Wiederholung, höchstens <b>15 pro Begriff und Tag</b>. Zu frühes Wiederholen bringt keine Punkte. „Gefestigt“ heißt: mindestens dreimal mit Abstand gewusst.</p>
+    </details>
+    <label for="share-score" class="field-label">Zum Teilen mit Freunden</label>
+    <textarea id="share-score" readonly rows="6"></textarea>
+    <button id="copy-score" class="button primary wide">Kopieren</button>
+    <p id="copy-feedback" role="status" class="muted"></p>
+  </dialog>
+
+  <dialog id="profile-dialog" aria-labelledby="profile-title">
+    <form method="dialog" class="dialog-header"><h2 id="profile-title">Name &amp; Sicherung</h2><button class="icon-button" aria-label="Schließen">✕</button></form>
+    <form id="name-form" class="name-form">
+      <label for="name-input" class="field-label">Dein Name <span class="muted">(freiwillig)</span></label>
+      <div class="name-row"><input id="name-input" type="text" maxlength="30" autocomplete="nickname" placeholder="z. B. Alex" enterkeyhint="done"><button type="submit" class="button primary" id="name-save">Speichern</button></div>
+      <button type="button" class="link-button" id="name-remove" hidden>Name entfernen</button>
+    </form>
+    <p class="muted">Der Name bleibt nur auf diesem Gerät. Er erscheint in der Begrüßung, im Punktestand zum Teilen und im Namen der Sicherungsdatei.</p>
+    <hr>
+    <h3>Fortschritt sichern</h3>
+    <p class="muted">Dein Stand wird automatisch in diesem Browser gespeichert. Damit er nicht verloren geht, wenn du Browserdaten löschst, oder um auf einem anderen Gerät weiterzulernen: als Datei sichern und dort laden.</p>
+    <div class="backup-actions">
+      <button type="button" class="button secondary" id="export-progress">Als Datei sichern</button>
+      <label class="button secondary file-button">Datei laden<input type="file" id="import-progress" accept=".json,application/json" class="sr-only"></label>
+    </div>
+    <p id="profile-feedback" role="status" class="muted"></p>
+  </dialog>
+
+  <div id="toast" role="status"></div>
+</body>
+</html>
