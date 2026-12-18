@@ -4,6 +4,8 @@ const STORAGE = 'kaertchen-words-v2';
 // Requested reset: discard the previous learning record; new progress remains saved.
 try { localStorage.removeItem('kaertchen-words-v1'); } catch {}
 const cards = window.DECK;
+// Every term is learned in both directions: Begriff → Bedeutung and Bedeutung → Begriff.
+const allCards = Cards.bothDirections(cards);
 let saved;
 try { saved = JSON.parse(localStorage.getItem(STORAGE)); } catch { saved = null; }
 let history = {};
@@ -42,14 +44,14 @@ function persist() {
   } catch { $('save-note').textContent = 'Speichern ist hier nicht möglich. Dein Stand gilt nur, solange die App offen bleibt.'; }
 }
 function updateStats() {
-  const s = Cards.stats(cards, history, Date.now(), sequence);
+  const s = Cards.stats(allCards, history, Date.now(), sequence);
   $('xp-total').textContent = s.xp.toLocaleString('de-AT');
   $('score-button').setAttribute('aria-label', `${s.xp} Punkte – Lernstand vergleichen`);
   $('due-count').textContent = s.due;
   $('mastered').textContent = s.mastered;
-  $('total').textContent = '/ ' + cards.length; $('open-count').textContent = cards.length - s.mastered;
+  $('total').textContent = '/ ' + allCards.length; $('open-count').textContent = allCards.length - s.mastered;
   $('rate').textContent = s.rate === null ? '–' : s.rate + ' %'; $('attempts').textContent = s.attempts;
-  $('mastery-fill').style.width = (s.mastered / cards.length * 100) + '%';
+  $('mastery-fill').style.width = (s.mastered / allCards.length * 100) + '%';
 }
 function render() {
   revealed = false; busy = false; $('group').disabled = false;
@@ -67,21 +69,28 @@ function render() {
     return;
   }
   $('card-content').scrollTop = 0;
-  $('card').className = 'flashcard enter'; $('term').textContent = queue[index].term;
+  const card = queue[index];
+  $('card').className = 'flashcard enter';
+  // Reverse cards show the definition (with the term hidden) and ask for the term.
+  $('term').textContent = card.reverse ? Cards.maskTerm(card.answer, card.term) : card.term;
+  $('term').classList.toggle('prompt', !!card.reverse);
+  $('card-hint').textContent = card.reverse ? 'Welcher Begriff ist gemeint?' : 'Überleg kurz, was er bedeutet – dann aufdecken.';
   $('answer').textContent = ''; $('answer').hidden = true; $('example').hidden = true; $('card-hint').hidden = false;
-  $('face-label').textContent = 'Begriff · ' + queue[index].group;
+  $('face-label').textContent = (card.reverse ? 'Bedeutung → Begriff · ' : 'Begriff → Bedeutung · ') + card.group;
   const record = history[Cards.key(queue[index])];
   $('side-label').textContent = !record ? 'Neu' : Cards.isDue(record, Date.now(), sequence) ? 'Wiederholung' : 'Auffrischen';
   $('reveal').hidden = false; $('rating').hidden = true;
 }
 function start(list) { queue = [...list]; index = 0; hits = 0; misses = []; roundPoints = 0; render(); updateStats(); persist(); }
 function newRound() {
-  const pool = cards.filter(c => group === 'all' || c.group === group);
+  const pool = Cards.learnable(cards, history).filter(c => group === 'all' || c.group === group);
   start(Cards.planRound(pool, history, Date.now(), sequence));
 }
 function reveal() {
   if (revealed || busy || index >= queue.length || modalOpen()) return;
-  revealed = true; $('card-content').scrollTop = 0; $('answer').textContent = queue[index].answer; $('answer').hidden = false; $('card-hint').hidden = true;
+  revealed = true; $('card-content').scrollTop = 0;
+  $('term').textContent = queue[index].term; $('term').classList.toggle('prompt', false);
+  $('answer').textContent = queue[index].answer; $('answer').hidden = false; $('card-hint').hidden = true;
   $('answer').classList.toggle('long', queue[index].answer.length > 420);
   const example = queue[index].example;
   if (example) sentence($('example-text'), example);
@@ -112,12 +121,13 @@ function rate(success) {
 function renderLibrary() {
   const term = $('search').value.toLocaleLowerCase('de').trim();
   const results = cards.filter(c => c.term.toLocaleLowerCase('de').includes(term));
-  $('library-summary').textContent = `${results.length} von ${cards.length} Begriffen · ✓ = zuletzt gewusst`;
+  $('library-summary').textContent = `${results.length} von ${cards.length} Begriffen · ✓ = Bedeutung gewusst · ✓✓ = in beide Richtungen`;
   const fragment = document.createDocumentFragment();
   for (const card of results) {
     const row = document.createElement('details'); row.className = 'word-row';
     const heading = document.createElement('summary'); heading.textContent = card.term;
-    const tag = document.createElement('small'); tag.textContent = card.group + (history[Cards.key(card)]?.last === true ? ' · ✓' : '');
+    const known = [card, Cards.reversed(card)].filter(c => history[Cards.key(c)]?.last === true).length;
+    const tag = document.createElement('small'); tag.textContent = card.group + (known ? ' · ' + '✓'.repeat(known) : '');
     heading.append(tag); const answer = document.createElement('p'); answer.textContent = card.answer;
     row.append(heading, answer);
     if (card.example) { const example = document.createElement('p'); example.className = 'word-example'; sentence(example, card.example); row.append(example); }
@@ -135,11 +145,11 @@ $('manage').addEventListener('click', () => { if (busy) return; $('search').valu
 $('search').addEventListener('input', renderLibrary);
 $('score-button').addEventListener('click', () => {
   if (busy) return;
-  const s = Cards.stats(cards, history, Date.now(), sequence);
+  const s = Cards.stats(allCards, history, Date.now(), sequence);
   $('score-total').textContent = s.xp.toLocaleString('de-AT');
   $('score-week').textContent = s.weekXp.toLocaleString('de-AT');
-  $('score-stable').textContent = `${s.stable} / ${cards.length}`;
-  $('share-score').value = `${profileName ? profileName + ' · ' : ''}Kärtchen · ${cards.length} Begriffe\n${s.weekXp} Punkte in den letzten 7 Tagen\n${s.xp} Punkte insgesamt\n${s.mastered} zuletzt gewusst · ${s.stable} gefestigt\nTrefferquote: ${s.rate === null ? '–' : s.rate + ' %'}\nStand: ${new Date().toLocaleDateString('de-AT')}`;
+  $('score-stable').textContent = `${s.stable} / ${allCards.length}`;
+  $('share-score').value = `${profileName ? profileName + ' · ' : ''}Kärtchen · ${cards.length} Begriffe\n${s.weekXp} Punkte in den letzten 7 Tagen\n${s.xp} Punkte insgesamt\n${s.mastered} von ${allCards.length} Karten gewusst (beide Richtungen) · ${s.stable} gefestigt\nTrefferquote: ${s.rate === null ? '–' : s.rate + ' %'}\nStand: ${new Date().toLocaleDateString('de-AT')}`;
   $('copy-feedback').textContent = '';
   $('score-dialog').showModal();
 });
@@ -208,7 +218,7 @@ function importBackup(text) {
   let backup;
   try { backup = JSON.parse(text); } catch { return 'Das ist keine Kärtchen-Sicherung.'; }
   if (!backup || backup.app !== 'kaertchen' || !backup.history || typeof backup.history !== 'object') return 'Das ist keine Kärtchen-Sicherung.';
-  const known = new Set(cards.map(Cards.key));
+  const known = new Set(allCards.map(Cards.key));
   const incoming = Object.fromEntries(Object.entries(backup.history).filter(([id]) => known.has(id)));
   const before = Object.keys(history).length;
   history = Cards.merge({ history }, { history: incoming }).history;
@@ -228,7 +238,7 @@ showProfile();
 
 function restore() {
   const session = saved?.session;
-  const byKey = new Map(cards.map(c => [Cards.key(c), c]));
+  const byKey = new Map(allCards.map(c => [Cards.key(c), c]));
   if (session && Array.isArray(session.keys) && session.keys.length && session.keys.every(k => byKey.has(k)) && Number.isInteger(session.index) && session.index >= 0 && session.index <= session.keys.length && Number.isInteger(session.hits) && session.hits >= 0 && session.hits <= session.index && Array.isArray(session.misses) && session.misses.length + session.hits === session.index && session.misses.every(k => byKey.has(k))) {
     queue = session.keys.map(k => byKey.get(k)); index = session.index; hits = session.hits; misses = session.misses.map(k => byKey.get(k)); roundPoints = Number.isSafeInteger(session.roundPoints) && session.roundPoints >= 0 ? session.roundPoints : 0; render(); updateStats(); persist();
   } else newRound();

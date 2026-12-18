@@ -1,7 +1,25 @@
 (function (root) {
   const MINUTE = 60000, DAY = 86400000;
   const INTERVALS = [10 * MINUTE, DAY, 3 * DAY, 7 * DAY, 14 * DAY, 30 * DAY, 60 * DAY];
-  function key(card) { return JSON.stringify([card.term, card.answer]); }
+  // Begriff → Bedeutung keeps its original key, so existing progress stays attached.
+  // Bedeutung → Begriff is its own card with its own key and schedule.
+  function key(card) { return card.reverse ? JSON.stringify([card.term, card.answer, 'umgekehrt']) : JSON.stringify([card.term, card.answer]); }
+  function baseKey(card) { return JSON.stringify([card.term, card.answer]); }
+  function reversed(card) { return { ...card, reverse: true }; }
+  // Every card in both directions (for stats and restoring a round).
+  function bothDirections(cards) { return [...cards, ...cards.map(reversed)]; }
+  // The reverse direction joins the rotation once the term has been known at least once.
+  function learnable(cards, history) {
+    return [...cards, ...cards.filter(c => history[key(c)]?.correct > 0).map(reversed)];
+  }
+  // On the reverse side the definition must not give the term away: words sharing its stem become "…".
+  const GENERIC = /^(effekt|regel|gesetz|system|schema|prinzip|qualen)$/i;
+  function maskTerm(text, term) {
+    const letters = /[A-Za-zÄÖÜäöüßÀ-ÿ]+/g;
+    const stems = (term.match(letters) || []).filter(w => w.length >= 5 && !GENERIC.test(w)).map(w => w.toLocaleLowerCase('de').slice(0, Math.max(5, w.length - 2)));
+    if (!stems.length) return text;
+    return text.replace(/[A-Za-zÄÖÜäöüßÀ-ÿ]+(?:-[A-Za-zÄÖÜäöüßÀ-ÿ]+)*/g, word => stems.some(stem => word.toLocaleLowerCase('de').includes(stem)) ? '…' : word);
+  }
   function dayKey(time) {
     const date = new Date(time);
     return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
@@ -61,7 +79,7 @@
     due.sort((a, b) => history[key(a)].due - history[key(b)].due);
     refresh.sort((a, b) => history[key(a)].lastSeen - history[key(b)].lastSeen);
     cooling.sort((a, b) => history[key(a)].due - history[key(b)].due);
-    const round = []; let refreshCount = 0;
+    const round = [], terms = new Set(); let refreshCount = 0;
     // Due cards have priority. At most four early refreshers keep known material in the mix.
     while (round.length < 20) {
       const refreshSlot = (round.length + 1) % 5 === 0;
@@ -70,7 +88,9 @@
       else next = due.shift() || fresh.shift();
       if (!next && refresh.length && refreshCount < 4) { next = refresh.shift(); refreshCount++; }
       if (!next) break;
-      round.push(next);
+      // Never both directions of one term in a round: one would give the other away.
+      if (terms.has(baseKey(next))) continue;
+      terms.add(baseKey(next)); round.push(next);
     }
     // Tiny custom/retry sets remain usable; premature practice never advances the schedule or awards XP.
     if (!round.length && cooling.length) round.push(cooling[0]);
@@ -118,7 +138,7 @@
     const latest = states.reduce((a, b) => integer(b.updatedAt) > integer(a.updatedAt) ? b : a);
     return { ...latest, history, updatedAt: Math.max(...states.map(s => integer(s.updatedAt))) };
   }
-  const api = { key, stats, normalize, review, planRound, scheduleRetry, pendingMisses, isDue, ahead, merge, INTERVALS, dayKey };
+  const api = { key, baseKey, reversed, bothDirections, learnable, maskTerm, stats, normalize, review, planRound, scheduleRetry, pendingMisses, isDue, ahead, merge, INTERVALS, dayKey };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Cards = api;
 })(typeof globalThis === 'undefined' ? this : globalThis);

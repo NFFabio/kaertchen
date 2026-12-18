@@ -116,6 +116,7 @@ button, a, label { -webkit-tap-highlight-color: transparent; touch-action: manip
 .tag:empty { display: none; }
 .card-content { flex: 1; padding: 16px 24px 28px; overflow-y: auto; display: flex; flex-direction: column; justify-content: center; gap: 16px; outline-offset: -3px; }
 #term { font-size: clamp(28px, 4.2vw, 42px); font-weight: 700; letter-spacing: -.5px; overflow-wrap: anywhere; hyphens: auto; }
+#term.prompt { font-size: clamp(20px, 2.4vw, 25px); font-weight: 600; letter-spacing: 0; line-height: 1.45; hyphens: manual; overflow-wrap: break-word; }
 #card-hint { margin: 0; color: var(--muted); }
 #answer { margin: 0; font-size: 19px; line-height: 1.55; }
 #answer.long { font-size: 16px; }
