@@ -70,6 +70,7 @@
       <p class="save-note" id="save-note">Dein Stand wird automatisch in diesem Browser gespeichert.</p>
     </aside>
   </main>
+  <footer class="site-footer"><button type="button" class="link-button quiet-link" id="legal-button">Impressum &amp; Datenschutz</button></footer>
 
   <dialog id="library" aria-labelledby="library-title">
     <form method="dialog" class="dialog-header"><h2 id="library-title">Alle Begriffe</h2><button class="icon-button" aria-label="Schließen">✕</button></form>
@@ -112,6 +113,22 @@
       <label class="button secondary file-button">Datei laden<input type="file" id="import-progress" accept=".json,application/json" class="sr-only"></label>
     </div>
     <p id="profile-feedback" role="status" class="muted"></p>
+  </dialog>
+
+  <dialog id="legal-dialog" aria-labelledby="legal-title">
+    <form method="dialog" class="dialog-header"><h2 id="legal-title">Impressum</h2><button class="icon-button" aria-label="Schließen">✕</button></form>
+    <div class="legal">
+      <p class="muted">Offenlegung gemäß § 25 Mediengesetz</p>
+      <p class="impressum-contact">Fabio Neundlinger<br>Marchtrenk, Österreich<br>E-Mail: <a href="mailto:neundlinger.fabio@gmail.com">neundlinger.fabio@gmail.com</a></p>
+      <p>Inhalt: privates, nicht-kommerzielles Lernspiel zum Üben von Fremdwörtern.</p>
+      <h3>Wichtiger Hinweis</h3>
+      <p>Diese App dient dem spielerischen Lernen. Sie wurde mit Hilfe einer künstlichen Intelligenz (KI) erstellt. Die Erklärungen stammen aus einer Lernliste, die Beispielsätze wurden mit KI ergänzt. Beides wurde nicht fachlich geprüft und kann Fehler enthalten. Die App ersetzt kein Wörterbuch und keinen Unterricht.</p>
+      <h3>Datenschutz</h3>
+      <p>Diese Seite setzt keine Cookies, verwendet kein Tracking und lädt nichts von fremden Servern. Dein Lernstand und ein freiwillig eingegebener Name werden nur in deinem Browser gespeichert (localStorage) und nie übertragen. Eine Sicherungsdatei entsteht nur, wenn du sie selbst herunterlädst, und bleibt bei dir. Löschst du die Website-Daten in deinem Browser, ist der Lernstand auf diesem Gerät weg.</p>
+      <p>Gehostet wird die Seite bei GitHub Pages (GitHub, Inc.). Beim Aufruf verarbeitet GitHub technisch notwendige Zugriffsdaten wie deine IP-Adresse, um die Seite auszuliefern und abzusichern. Details: <a href="https://docs.github.com/de/site-policy/privacy-policies/github-general-privacy-statement">Datenschutzerklärung von GitHub</a>.</p>
+      <h3>Technik</h3>
+      <p>Eigener Code ohne fremde Bibliotheken; es werden nur Systemschriften verwendet.</p>
+    </div>
   </dialog>
 
   <div id="toast" role="status"></div>

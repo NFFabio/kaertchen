@@ -19,7 +19,7 @@ function toast(message) {
   clearTimeout(toastTimer); $('toast').textContent = message; $('toast').classList.add('show');
   toastTimer = setTimeout(() => $('toast').classList.remove('show'), 2400);
 }
-function modalOpen() { return $('library').open || $('score-dialog').open || $('profile-dialog').open; }
+function modalOpen() { return $('library').open || $('score-dialog').open || $('profile-dialog').open || $('legal-dialog').open; }
 // A long answer can push the sentence out of view; the card then fades out at the bottom until scrolled.
 function markOverflow() {
   const content = $('card-content');
@@ -143,6 +143,7 @@ $('retry').addEventListener('click', () => { start(Cards.pendingMisses(misses, h
 $('group').addEventListener('change', () => { group = $('group').value; newRound(); });
 $('manage').addEventListener('click', () => { if (busy) return; $('search').value = ''; renderLibrary(); $('library').showModal(); });
 $('search').addEventListener('input', renderLibrary);
+$('legal-button').addEventListener('click', () => { if (!busy) $('legal-dialog').showModal(); });
 $('score-button').addEventListener('click', () => {
   if (busy) return;
   const s = Cards.stats(allCards, history, Date.now(), sequence);
